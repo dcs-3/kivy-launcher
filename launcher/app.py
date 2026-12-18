@@ -158,7 +158,7 @@ class Launcher(App):
             "entrypoint": main_py,
             "logo": logo_path,
         }
-        
+    """
     def start_activity(self, entrypoint, orientation="portrait"):
         if platform == "android":
             self.start_android_activity(entrypoint, orientation)
@@ -199,5 +199,3 @@ class Launcher(App):
         env = os.environ.copy()
         env["KIVYLAUNCHER_ENTRYPOINT"] = entrypoint
         Popen([sys.executable, entrypoint], cwd=os.path.dirname(entrypoint), env=env)
-    """
-        
