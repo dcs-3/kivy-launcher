@@ -2,109 +2,47 @@
 
 import os
 from datetime import datetime
-from kivy.utils import platform
-if platform == "android":
-    from jnius import autoclass, cast
 from kivy.lang import Builder
 from kivy.app import App
-from kivy.properties import ListProperty, BooleanProperty, StringProperty
+from kivy.utils import platform
+from kivy.properties import ListProperty, BooleanProperty
+from glob import glob
 from os.path import dirname, join, exists
 import traceback
 
-
 KIVYLAUNCHER_PATHS = os.environ.get("KIVYLAUNCHER_PATHS")
+
 
 class Launcher(App):
     paths = ListProperty()
-    logs = StringProperty()
+    logs = ListProperty()
     display_logs = BooleanProperty(False)
 
-    def on_request_close(self, *args):
-        import sys
-        sys.exit(0)
-
     def log(self, log):
-        self.logs += f"{datetime.now().strftime('%X.%f')}: {log}\n\n"
-
-    # try to do this, it will allow you to have access to all directories and files in the storage.
-    def permissions_external_storage(self, *args):
-        from android import api_version  # 30
-        self.log(f'sdk: {api_version}')
-
-        if api_version > 29:
-            PythonActivity = autoclass("org.kivy.android.PythonActivity")
-            Environment = autoclass("android.os.Environment")
-            Intent = autoclass("android.content.Intent")
-            Settings = autoclass("android.provider.Settings")
-            Uri = autoclass("android.net.Uri")
-            # If you have access to the external storage, do whatever you need
-            if Environment.isExternalStorageManager():
-                # If you don't have access, launch a new activity to show the user the system's dialog
-                # to allow access to the external storage
-                pass
-            else:
-                try:
-                    activity = PythonActivity.mActivity.getApplicationContext()
-                    uri = Uri.parse("package:" + activity.getPackageName())
-                    intent = Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, uri)
-                    currentActivity = cast(
-                        "android.app.Activity", PythonActivity.mActivity
-                    )
-                    currentActivity.startActivityForResult(intent, 101)
-                except:
-                    intent = Intent()
-                    intent.setAction(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)
-                    currentActivity = cast(
-                        "android.app.Activity", PythonActivity.mActivity
-                    )
-                    currentActivity.startActivityForResult(intent, 101)
+        print(log)
+        self.logs.append(f"{datetime.now().strftime('%X.%f')}: {log}")
 
     def build(self):
         self.log('start of log')
-
-        if platform != 'android':
-            from kivy.core.window import Window
-            Window.bind(on_request_close=self.on_request_close)
 
         if KIVYLAUNCHER_PATHS:
             self.paths.extend(KIVYLAUNCHER_PATHS.split(","))
 
         if platform == 'android':
+            from jnius import autoclass
             Environment = autoclass('android.os.Environment')
             sdcard_path = Environment.getExternalStorageDirectory()\
                 .getAbsolutePath()
-            self.paths = [sdcard_path + "/kivy",
-                          sdcard_path + '/Download/kivy']
-            try:
-                from android.storage import app_storage_path
-                self.paths.append(join(app_storage_path(), 'app', 'kivy'))
-            except Exception as e:
-                self.log(f'{e}')
+            self.paths = [sdcard_path + "/kivy"]
         else:
-            self.paths = [os.path.expanduser("./kivy")]
+            self.paths = [os.path.expanduser("~/kivy")]
 
         self.root = Builder.load_file("launcher/app.kv")
+        self.refresh_entries()
 
         if platform == 'android':
             from android.permissions import request_permissions, Permission
-            try:
-                request_permissions([
-                    Permission.READ_EXTERNAL_STORAGE,
-                    Permission.WRITE_EXTERNAL_STORAGE
-                ])
-                self.permissions_external_storage()
-            except Exception:
-                self.log(traceback.format_exc())
-                try:
-                    request_permissions([
-                        Permission.READ_EXTERNAL_STORAGE,
-                        Permission.WRITE_EXTERNAL_STORAGE,
-                        #Permission.MANAGE_EXTERNAL_STORAGE,
-                    ])
-                except Exception:
-                    self.log(traceback.format_exc())
-
-        self.refresh_entries()
+            request_permissions([Permission.READ_EXTERNAL_STORAGE])
 
     def refresh_entries(self):
         data = []
@@ -120,45 +58,31 @@ class Launcher(App):
                 "data_entry": entry
             })
         self.root.ids.rv.data = data
-        if data:
-            tl = self.root.ids.tl
-            if tl.parent:
-                tl.parent.remove_widget(tl)
-
 
     def find_entries(self, path=None, paths=None):
         self.log(f'looking for entries in {paths} or {path}')
-        try:
-            if paths is not None:
-                for path in paths:
-                    for entry in self.find_entries(path=path):
-                        yield entry
+        if paths is not None:
+            for path in paths:
+                for entry in self.find_entries(path=path):
+                    yield entry
 
-            elif path is not None:
-                if not exists(path):
-                    self.log(f'{path} does not exist')
-                    return
+        elif path is not None:
+            if not exists(path):
+                self.log(f'{path} does not exist')
+                return
 
-                self.log(f'{os.listdir(path)}')
-                for filename in os.listdir(path):
-                    filename = join(path, filename, 'android.txt')
-                    if exists(filename):
-                        self.log(f'{filename} exist')
-                    else:
-                        self.log(f'{filename} not exist')
-                        continue
-                    entry = self.read_entry(filename)
-                    if entry:
-                        yield entry
-        except Exception as e:
-            self.log(f'{e}')
-            return []
+            self.log('{os.listdir(path)}')
+            for filename in glob("{}/*/android.txt".format(path)):
+                self.log(f'{filename} exist')
+                entry = self.read_entry(filename)
+                if entry:
+                    yield entry
 
     def read_entry(self, filename):
         self.log(f'reading entry {filename}')
         data = {}
         try:
-            with open(filename, "r", encoding='utf-8') as fd:
+            with open(filename, "r") as fd:
                 lines = fd.readlines()
                 for line in lines:
                     k, v = line.strip().split("=", 1)
@@ -189,10 +113,10 @@ class Launcher(App):
             os.path.dirname(__file__), "..", "main.py"))
         cmd = Popen([sys.executable, main_py], env=env)
         cmd.communicate()
-        # sys.exit(0)
 
     def start_android_activity(self, entry):
         self.log('starting activity')
+        from jnius import autoclass
         PythonActivity = autoclass("org.kivy.android.PythonActivity")
         System = autoclass("java.lang.System")
         activity = PythonActivity.mActivity
