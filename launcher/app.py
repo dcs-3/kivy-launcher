@@ -90,7 +90,8 @@ class Launcher(App):
             try:
                 request_permissions([
                     Permission.READ_EXTERNAL_STORAGE,
-                    Permission.WRITE_EXTERNAL_STORAGE
+                    Permission.WRITE_EXTERNAL_STORAGE,
+                    Permission.MANAGE_EXTERNAL_STORAGE
                     #Permission.READ_SMS,
                     #Permission.RECORD_AUDIO,
                     #Permission.CAMERA
@@ -102,6 +103,7 @@ class Launcher(App):
                     request_permissions([
                         Permission.READ_EXTERNAL_STORAGE,
                         Permission.WRITE_EXTERNAL_STORAGE,
+                        Permission.MANAGE_EXTERNAL_STORAGE,
                     ])
                 except Exception:
                     self.log(traceback.format_exc())
