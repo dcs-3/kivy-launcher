@@ -67,4 +67,3 @@ def dispatch():
 
 if __name__ == "__main__":
     dispatch()
-        runpy.run_path(script_path, run_name="__main__")
