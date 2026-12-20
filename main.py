@@ -4,7 +4,7 @@ import os
 from kivy.resources import resource_add_path
 from kivy.core.text import LabelBase
 resource_add_path(os.path.abspath("./data/"))
-LabelBase.register('Roboto', 'kivylauncher.ttf')
+LabelBase.register('Roboto-Medium.ttf', 'kivylauncher.ttf')
 
 def run_entrypoint(entrypoint):
     import runpy
