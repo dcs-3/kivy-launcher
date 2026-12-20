@@ -91,9 +91,9 @@ class Launcher(App):
                 request_permissions([
                     Permission.READ_EXTERNAL_STORAGE,
                     Permission.WRITE_EXTERNAL_STORAGE,
+                    Permission.CAMERA
                     #Permission.READ_SMS,
                     #Permission.RECORD_AUDIO,
-                    #Permission.CAMERA
                 ])
                 self.permissions_external_storage()
             except Exception:
