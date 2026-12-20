@@ -122,11 +122,20 @@ class Launcher(App):
                 "data_entry": entry
             })
         self.root.ids.rv.data = data
+        '''
+        #The crash (ReferenceError: weakly-referenced object no longer exists
         if data:
             tl = self.root.ids.tl
             if tl.parent:
                 tl.parent.remove_widget(tl)
-
+        '''
+        if data and "tl" in self.root.ids:
+            try:
+                tl = self.root.ids.tl
+                if tl.parent:
+                    tl.parent.remove_widget(tl)
+            except ReferenceError:
+                pass
 
     def find_entries(self, path=None, paths=None):
         self.log(f'looking for entries in {paths} or {path}')
