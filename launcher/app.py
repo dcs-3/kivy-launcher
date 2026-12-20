@@ -168,12 +168,31 @@ class Launcher(App):
         except Exception:
             traceback.print_exc()
             return None
+        '''
         data["entrypoint"] = join(dirname(filename), "main.py")
         data["path"] = dirname(filename)
         icon = join(data["path"], "icon.png")
         if exists(icon):
             data["icon"] = icon
         return data
+        '''
+        data["entrypoint"] = join(dirname(filename), "main.py")
+        data["path"] = dirname(filename)
+
+        # Support relative or absolute filenames for 'logo' or 'icon' in android.txt
+        custom_icon = data.get("logo") or data.get("icon")
+        if custom_icon:
+            if not os.path.isabs(custom_icon):
+                custom_icon = join(data["path"], custom_icon)
+            if exists(custom_icon):
+                data["logo"] = custom_icon
+        else:
+            # Automatic fallback to icon.png in the same folder
+            default_icon = join(data["path"], "icon.png")
+            if exists(default_icon):
+                data["logo"] = default_icon
+        return data
+
 
     def start_activity(self, entry):
         if platform == "android":
