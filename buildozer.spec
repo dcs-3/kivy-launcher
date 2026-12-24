@@ -91,7 +91,8 @@ android.api = 34
 android.minapi = 26
 
 # (str) Android NDK version to use
-android.ndk = 25b
+#android.ndk = 25b
+android.ndk = 27b
 
 # (bool) Use --private data storage (True) or --dir public storage (False)
 # android.private_storage = True
@@ -141,7 +142,8 @@ android.ndk = 25b
 #android.gradle_dependencies =
 
 # (str) python-for-android branch to use, defaults to stable
-p4a.branch = release-2024.01.21
+#p4a.branch = release-2024.01.21
+p4a.branch = v2026.05.09
 
 # (str) XML file to include as an intent filters in <activity> tag
 #android.manifest.intent_filters =
